@@ -14,8 +14,38 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <title>模擬交易所</title>
-    <script type="module" crossorigin src="./assets/index-DsSptRjQ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BfNuamvi.css">
+    <script>
+      // 手機開了「頁面縮放」（例如 Safari 115%）時，整個網頁會被放大，比例就跟交易所 App 不一樣。
+      // 偵測到就把版面縮回原本大小；設定裡「跟著手機放大」打開就不管。
+      (function () {
+        var m = document.querySelector('meta[name=viewport]');
+        if (!m) return;
+        var base = m.getAttribute('content');
+        function keep() {
+          try { var s = JSON.parse(localStorage.getItem('simx:settings') || '{}'); return !!(s.state && s.state.keepZoom); } catch (e) { return false; }
+        }
+        function fit() {
+          var w = screen.width, iw = document.documentElement.clientWidth;
+          if (keep() || !w || !iw || w > 600 || innerHeight < innerWidth || !matchMedia('(pointer: coarse)').matches) return;
+          var z = w / iw;
+          if (!(z > 1.03 && z < 2.5)) return;
+          var s = (1 / z).toFixed(4);
+          m.setAttribute('content', 'width=' + w + ', initial-scale=' + s + ', minimum-scale=' + s + ', maximum-scale=' + s + ', user-scalable=no, viewport-fit=cover');
+          document.documentElement.setAttribute('data-zoom-fix', String(Math.round(z * 100)));
+        }
+        // 換方向、改設定：先回到原本的設定，等版面重算完再量
+        function again() {
+          m.setAttribute('content', base);
+          document.documentElement.removeAttribute('data-zoom-fix');
+          setTimeout(fit, 350);
+        }
+        fit();
+        addEventListener('orientationchange', again);
+        window.__zoomFix = again;
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-DljaxZ8c.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index--Fka2RBT.css">
   </head>
   <body>
     <div id="root"></div>

@@ -3,7 +3,7 @@
 sx-latin.woff2：改自 Roboto，只留英文與符號。
 Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
 
-sx-din-400/500/600/700.woff2：改自 DINish，只留等寬數字 0-9，調整大小與字寬。
+sx-din-400/500/600/700/800.woff2：改自 DINish，只留等寬數字 0-9，調整大小與字寬。
 Copyright 2021 The DINish Project Authors (https://github.com/playbeing/dinish)
 
 sx-bx-400/500/600/700.woff2：改自 Mona Sans，只留數字、英文與符號，調整字寬與粗細。

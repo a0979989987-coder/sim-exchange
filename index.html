@@ -17,26 +17,51 @@
     <script>
       // 手機開了「頁面縮放」（例如 Safari 115%）時，整個網頁會被放大，比例就跟交易所 App 不一樣。
       // 偵測到就把版面縮回原本大小；設定裡「跟著手機放大」打開就不管。
+      // 12/18 他手機截圖量出來剛好大 1.15 倍、而且舊的偵測沒抓到（螢幕寬可能也跟著縮放變小），所以多兩種偵測：
+      //   ① 螢幕寬 ÷ 版面寬　② 螢幕寬高剛好是「某支 iPhone ÷ Safari 縮放級距」　③ 像素比不是整數（3 × 1.15 = 3.45）
       (function () {
         var m = document.querySelector('meta[name=viewport]');
         if (!m) return;
         var base = m.getAttribute('content');
+        var de = document.documentElement;
+        var STEPS = [0.5, 0.75, 0.85, 1.15, 1.25, 1.5, 1.75, 2, 2.5, 3];
+        // iPhone、iPad 直拿的螢幕大小（pt）
+        var DEV = [[320, 568], [375, 667], [375, 812], [360, 780], [390, 844], [393, 852], [402, 874], [420, 912], [414, 736], [414, 896], [428, 926], [430, 932], [440, 956], [744, 1133], [768, 1024], [810, 1080], [820, 1180], [834, 1112], [834, 1194], [1024, 1366]];
         function keep() {
           try { var s = JSON.parse(localStorage.getItem('simx:settings') || '{}'); return !!(s.state && s.state.keepZoom); } catch (e) { return false; }
         }
+        function near(a, b, t) { return Math.abs(a - b) <= t; }
+        function detect() {
+          var sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height), iw = de.clientWidth, d = window.devicePixelRatio || 1;
+          if (!sw || !iw) return null;
+          var z = sw / iw;
+          if (z > 1.03 && z < 3.1) return { z: z, w: sw, how: 'w' };
+          var ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          if (!ios) return null;
+          var i, j;
+          for (i = 0; i < DEV.length; i++) if (DEV[i][0] === sw && DEV[i][1] === sh) return null; // 本來就是真的尺寸：沒縮放
+          for (i = 0; i < DEV.length; i++)
+            for (j = 0; j < STEPS.length; j++)
+              if (near(DEV[i][0] / STEPS[j], sw, 1.2) && near(DEV[i][1] / STEPS[j], sh, 1.6)) return { z: STEPS[j], w: DEV[i][0], how: 'size' };
+          if (!near(d, Math.round(d), 0.02))
+            for (i = 3; i >= 2; i--)
+              for (j = 0; j < STEPS.length; j++) if (near(d / i, STEPS[j], 0.01)) return { z: STEPS[j], w: Math.round(iw * STEPS[j]), how: 'dpr' };
+          return null;
+        }
         function fit() {
-          var w = screen.width, iw = document.documentElement.clientWidth;
-          if (keep() || !w || !iw || w > 600 || innerHeight < innerWidth || !matchMedia('(pointer: coarse)').matches) return;
-          var z = w / iw;
-          if (!(z > 1.03 && z < 2.5)) return;
-          var s = (1 / z).toFixed(4);
-          m.setAttribute('content', 'width=' + w + ', initial-scale=' + s + ', minimum-scale=' + s + ', maximum-scale=' + s + ', user-scalable=no, viewport-fit=cover');
-          document.documentElement.setAttribute('data-zoom-fix', String(Math.round(z * 100)));
+          var r = keep() || innerHeight < innerWidth || !matchMedia('(pointer: coarse)').matches ? null : detect();
+          if (!r || r.w > 1100) return;
+          var s = (1 / r.z).toFixed(4);
+          m.setAttribute('content', 'width=' + r.w + ', initial-scale=' + s + ', minimum-scale=' + s + ', maximum-scale=' + s + ', user-scalable=no, viewport-fit=cover');
+          de.setAttribute('data-zoom-fix', Math.round(r.z * 100) + ' ' + r.how);
+          // 縮回之後版面寬變多少（給「關於」頁的診斷看）
+          setTimeout(function () { de.setAttribute('data-zoom-after', String(de.clientWidth)); }, 400);
         }
         // 換方向、改設定：先回到原本的設定，等版面重算完再量
         function again() {
           m.setAttribute('content', base);
-          document.documentElement.removeAttribute('data-zoom-fix');
+          de.removeAttribute('data-zoom-fix');
+          de.removeAttribute('data-zoom-after');
           setTimeout(fit, 350);
         }
         fit();
@@ -44,8 +69,8 @@
         window.__zoomFix = again;
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-0DDp4-3p.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BaEqzgjm.css">
+    <script type="module" crossorigin src="./assets/index-CxtkIqWU.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BYzdsvux.css">
   </head>
   <body>
     <div id="root"></div>
